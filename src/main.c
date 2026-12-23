@@ -46,6 +46,7 @@
     Where the chosen colors are persisted.
 */
 #define SETTINGS_KEY L"Software\\WeekNumberIcon"
+#define SINGLE_INSTANCE_MUTEX_NAME L"Local\\RiccardoTorreggiani.WeekNumberIcon.SingleInstance"
 
 static HICON g_trayIcon = NULL;
 
@@ -1614,6 +1615,27 @@ int WINAPI WinMain(
     (void)nCmdShow;
 
     /*
+        Keep a named mutex open to prevent another instance
+        from creating a second tray icon.
+    */
+    SetLastError(ERROR_SUCCESS);
+
+    HANDLE singleInstanceMutex =
+        CreateMutexW(
+            NULL,
+            FALSE,
+            SINGLE_INSTANCE_MUTEX_NAME);
+
+    if (!singleInstanceMutex)
+        return 1;
+
+    if (GetLastError() == ERROR_ALREADY_EXISTS)
+    {
+        CloseHandle(singleInstanceMutex);
+        return 0;
+    }
+
+    /*
         0. Restore the colors chosen earlier, if any.
     */
 
@@ -1777,6 +1799,8 @@ int WINAPI WinMain(
     Shell_NotifyIconW(
         NIM_DELETE,
         &nid);
+
+    CloseHandle(singleInstanceMutex);
 
     return 0;
 }
